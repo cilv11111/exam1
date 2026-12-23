@@ -7,11 +7,11 @@
 
 ## Steps
 
-- [ ] S1: 写失败测试 `tests/test_security.py`（哈希往返、token 往返、垃圾 token 返回 None）
-- [ ] S2: 跑测试确认失败（ModuleNotFoundError: app.security）
-- [ ] S3: 写 `app/security.py`：`hash_password` / `verify_password` / `create_access_token` / `decode_access_token`
-- [ ] S4: 跑测试确认通过（2 passed）
-- [ ] S5: feature 分支提交
+- [x] S1: 写失败测试 `tests/test_security.py` — 两条用例落盘
+- [x] S2: 跑测试确认失败 — `ModuleNotFoundError: No module named 'app.security'`
+- [x] S3: 写 `app/security.py` — `hash_password` / `verify_password` / `create_access_token` / `decode_access_token`
+- [x] S4: 跑测试确认通过 — `2 passed in 0.64s`
+- [x] S5: feature 分支提交
 
 ## 接口（后续任务依赖，名字不得改）
 
