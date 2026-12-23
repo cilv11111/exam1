@@ -7,8 +7,6 @@ services:
       MYSQL_DATABASE: deepseek_chat
       MYSQL_USER: chatuser
       MYSQL_PASSWORD: chatpass
-    ports:
-      - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     command:
@@ -19,6 +17,37 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    container_name: deepseek_chat_backend
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DATABASE_URL: mysql+aiomysql://chatuser:chatpass@mysql:3306/deepseek_chat
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-10080}
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: chatuser
+      DB_PASSWORD: chatpass
+      DB_NAME: deepseek_chat
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: deepseek_chat_frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
   mysql_data:
