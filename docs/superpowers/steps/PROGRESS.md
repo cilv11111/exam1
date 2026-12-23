@@ -1,28 +1,58 @@
 # 进度表
 
-> 每完成一个 task 更新此表。状态：`未开始` / `进行中待确认` / `已确认合并`
+> 状态：`待确认`（已完成待你确认）/ `已确认合并` / `未开始`
 
-| # | Task | 分支 | 状态 | 确认时间 |
-|---|---|---|---|---|
-| 1 | Backend Task 1 仓库骨架/配置/模型 | `feature/backend-task-1` | 进行中待确认 | |
-| 2 | Backend Task 2 密码哈希与 JWT | `feature/backend-task-2` | 未开始 | |
-| 3 | Backend Task 3 认证路由 | `feature/backend-task-3` | 未开始 | |
-| 4 | Backend Task 4 会话 CRUD | `feature/backend-task-4` | 未开始 | |
-| 5 | Backend Task 5 历史拼装 | `feature/backend-task-5` | 未开始 | |
-| 6 | Backend Task 6 上游流翻译 | `feature/backend-task-6` | 未开始 | |
-| 7 | Backend Task 7 聊天流路由 | `feature/backend-task-7` | 未开始 | |
-| 8 | Backend Task 8 冒烟交付 | `feature/backend-task-8` | 未开始 | |
-| 9 | Frontend Task 1 脚手架 | `feature/frontend-task-1` | 未开始 | |
-| 10 | Frontend Task 2 鉴权与登录页 | `feature/frontend-task-2` | 未开始 | |
-| 11 | Frontend Task 3 SSE 与节流 | `feature/frontend-task-3` | 未开始 | |
-| 12 | Frontend Task 4 聊天 store | `feature/frontend-task-4` | 未开始 | |
-| 13 | Frontend Task 5 侧栏 | `feature/frontend-task-5` | 未开始 | |
-| 14 | Frontend Task 6 消息渲染 | `feature/frontend-task-6` | 未开始 | |
-| 15 | Frontend Task 7 输入区 | `feature/frontend-task-7` | 未开始 | |
-| 16 | Frontend Task 8 收口手测 | `feature/frontend-task-8` | 未开始 | |
-| 17 | Deploy Task 9 Docker 部署 | `feature/deploy-task-9` | 未开始 | |
+## 后端
+
+| Task | 分支 | 独立验证 | 状态 |
+|---|---|---|---|
+| 1 骨架/配置/模型 | `feature/backend-task-1` | 1 passed | 已确认合并 |
+| 2 密码哈希与 JWT | `feature/backend-task-2` | 2 passed | 已确认合并 |
+| 3 认证路由 | `feature/backend-task-3` | 5 passed | **待确认** |
+| 4 会话 CRUD | `feature/backend-task-4` | 12 passed | **待确认** |
+| 5 历史拼装 | `feature/backend-task-5` | 17 passed | **待确认** |
+| 6 上游流翻译 | `feature/backend-task-6` | 20 passed | **待确认** |
+| 7 聊天流路由 | `feature/backend-task-7` | 24 passed | **待确认** |
+
+分支血缘：`task-3` ← `task-4` ← `task-5` ← `task-6` ← `task-7`（逐级叠加，每个都在上一级基础上独立跑通）
+
+## 前端
+
+| Task | 分支 | 验证 | 状态 |
+|---|---|---|---|
+| 1 脚手架/Tailwind/代理/类型 | `feature/frontend-task-1` | `pnpm build` 0.8s | **待确认** |
+| 2 鉴权/登录页/路由守卫 | `feature/frontend-task-2` | `pnpm build` 0.86s | **待确认** |
+| 3 SSE 解析/会话 API/聊天 store | `feature/frontend-task-3` | `pnpm build` 0.79s | **待确认** |
+| 4 侧栏/消息渲染/输入区/聊天页 | `feature/frontend-task-4` | `pnpm build` 2.58s | **待确认** |
+
+## 已完成能力
+
+- 注册 / 登录 / 登出，JWT，bcrypt
+- 会话列表 / 新建 / 重命名 / 删除，跨用户 404 隔离
+- SSE 流式对话（真实上游验证过逐字输出）
+- Markdown 流式渲染（GFM + Prism 代码高亮 + 表格 + 外链）
+- 思维链面板（流式展开、完成折叠）
+- 联网搜索开关（`deepseek_web_search` 工具）+ 引用来源列表
+- 深度思考开关（`thinking.enabled` + `reasoning_effort=high`）
+- 模型切换 Flash / V4 Pro
+- 刷新恢复历史（思维链、引用、模型、开关状态）
+
+## 未完成
+
+| 项 | 说明 |
+|---|---|
+| Deploy Task 9 | `backend/Dockerfile`、`frontend/Dockerfile`、`nginx.conf`（需 `proxy_buffering off`）、三服务 compose |
+| Backend Task 8 | 冒烟已验证（真实 SSE 逐字输出），`backend/README.md` 未写 |
+| 前端单测 | SSE 解析器与节流无自动化测试 |
+| 清理 | `backend1/`、`frontend1/` 重复副本待删 |
+
+## 环境注意
+
+- 端口：本后端跑 **8010**（8000 被其他项目占用）；前端 dev **5173**；MySQL **3306**（容器 `deepseek_chat_mysql`）
+- `cryptography` 是 MySQL 8 认证必需依赖，未写进 `requirements.txt`
+- `pool_pre_ping` 与 aiomysql 不兼容，已移除
 
 ## 阶段门
 
-- 每个 task 完成 → 停 → 等你确认 → 合入 dev
-- 全部完成 → push dev → 向 main 开 PR
+1. 每个 task 你确认后 → `git merge --no-ff` 合入 dev
+2. 全部完成 → push dev → 向 main 开 PR
