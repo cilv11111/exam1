@@ -38,21 +38,32 @@
 - 深度思考开关（`thinking.enabled` + `reasoning_effort=high`）
 - 模型切换 Flash / V4 Pro
 - 刷新恢复历史（思维链、引用、模型、开关状态）
+- **容器化部署**：三服务 compose（nginx + FastAPI + MySQL），`proxy_buffering off` 保证 SSE 逐字输出
+
+## 修复记录（`feature/fix-stream-state`，已合并）
+
+| 问题 | 根因 | 修法 |
+|---|---|---|
+| 会话只能进行一次对话（第二次 409） | 客户端断开时落库被打断，留下 `streaming` 僵尸记录把会话永久锁死 | 会话锁改为进程内存标记 `_active_streams`；残留记录在请求时自动收敛为 `aborted` |
+| 切换页面聊天记录丢失 | 流中断后 `finally` 的落库 await 被取消 | 落库用 `asyncio.shield` 保护；前端切会话时清理 `streaming`/`searching` 并 abort 旧流 |
+| 联网搜索日期不对 | 模型不知道"今天"是哪天 | 每次请求注入 `[当前日期：YYYY年M月D日]` 前导信息 |
 
 ## 未完成
 
 | 项 | 说明 |
 |---|---|
-| Deploy Task 9 | `backend/Dockerfile`、`frontend/Dockerfile`、`nginx.conf`（需 `proxy_buffering off`）、三服务 compose |
 | Backend Task 8 | 冒烟已验证（真实 SSE 逐字输出），`backend/README.md` 未写 |
 | 前端单测 | SSE 解析器与节流无自动化测试 |
-| 清理 | `backend1/`、`frontend1/` 重复副本待删 |
+| ~~Deploy Task 9~~ | ✅ 已完成并合并 |
+| ~~清理 backend1/frontend1~~ | ✅ 已删除 |
 
 ## 环境注意
 
-- 端口：本后端跑 **8010**（8000 被其他项目占用）；前端 dev **5173**；MySQL **3306**（容器 `deepseek_chat_mysql`）
-- `cryptography` 是 MySQL 8 认证必需依赖，未写进 `requirements.txt`
+- **容器化**：`docker compose up -d` → `http://127.0.0.1:8080`（`DEEPSEEK_API_KEY` 由宿主环境变量注入）
+- **开发模式**：后端 **8010**（8000 被其他项目占用）；前端 dev **5173**；MySQL **3306**
+- `cryptography` 是 MySQL 8 认证必需依赖，Dockerfile 中已显式安装
 - `pool_pre_ping` 与 aiomysql 不兼容，已移除
+- 镜像构建需先手动 `docker pull` 基础镜像（Docker Hub 网络不稳定）
 
 ## 阶段门
 
