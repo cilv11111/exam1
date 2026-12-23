@@ -67,11 +67,23 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   selectConversation: async (id) => {
+    // 切换会话时先把正在进行的流停掉，否则 streaming 标记会残留，新会话发不出消息。
+    const wasStreaming = get().streaming;
+    if (wasStreaming) {
+      controller?.abort();
+      controller = null;
+    }
     if (id === null) {
-      set({ activeId: null, messages: [], streamError: null });
+      set({ activeId: null, messages: [], streamError: null, streaming: false, searching: false });
       return;
     }
-    set({ activeId: id, loading: true, streamError: null });
+    set({
+      activeId: id,
+      loading: true,
+      streamError: null,
+      streaming: false,
+      searching: false,
+    });
     try {
       const rows = await listMessages(id);
       set({ messages: rows, loading: false });
@@ -81,12 +93,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   newConversation: async () => {
+    if (get().streaming) {
+      controller?.abort();
+      controller = null;
+    }
     const conv = await createConversation();
     set((s) => ({
       conversations: [conv, ...s.conversations],
       activeId: conv.id,
       messages: [],
       streamError: null,
+      streaming: false,
+      searching: false,
     }));
   },
 
@@ -248,7 +266,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
     } finally {
       flush.cancel();
       controller = null;
-      set({ streaming: false, searching: false });
+      // 若期间已切到别的会话，别用旧流的结果覆盖新会话的状态。
+      if (get().activeId === activeId) {
+        set({ streaming: false, searching: false });
+      }
       try {
         const rows = await listConversations();
         const sorted = rows.slice().sort((a, b) => b.updated_at.localeCompare(a.updated_at));

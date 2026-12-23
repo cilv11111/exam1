@@ -77,20 +77,35 @@ async def test_title_saved_on_first_turn(client, auth, mock_upstream):
     assert convs[0]["title"] == "自动标题"
 
 
-async def test_conflict_while_streaming(client, auth, session_factory):
-    from app.models import Message
+async def test_conflict_while_streaming(client, auth):
+    """内存锁：同一会话有活跃流时再发请求应 409。"""
+    from app.routers import chat as chat_module
 
     h = await auth("carol")
+    cid = (await client.post("/api/conversations", headers=h)).json()["id"]
+    chat_module._active_streams.add(cid)
+    try:
+        r = await client.post(
+            "/api/chat/stream",
+            headers=h,
+            json={"conversation_id": cid, "content": "hi", "model": "deepseek-flash"},
+        )
+        assert r.status_code == 409
+    finally:
+        chat_module._active_streams.discard(cid)
+
+
+async def test_stale_streaming_record_does_not_block(client, auth, session_factory, mock_upstream):
+    """库里残留的 streaming 记录（旧版僵尸）不该再锁死会话。"""
+    from app.models import Message
+
+    h = await auth("carol2")
     cid = (await client.post("/api/conversations", headers=h)).json()["id"]
     async with session_factory() as s:
         s.add(Message(conversation_id=cid, role="assistant", content="", status="streaming"))
         await s.commit()
-    r = await client.post(
-        "/api/chat/stream",
-        headers=h,
-        json={"conversation_id": cid, "content": "hi", "model": "deepseek-flash"},
-    )
-    assert r.status_code == 409
+    body = await _read_stream(client, h, cid)
+    assert "event: done" in body
 
 
 async def test_upstream_error_marks_failed(client, auth, mock_upstream):
@@ -102,4 +117,6 @@ async def test_upstream_error_marks_failed(client, auth, mock_upstream):
     assert "event: error" in body
 
     msgs = (await client.get(f"/api/conversations/{cid}/messages", headers=h)).json()
-    assert msgs[1]["status"] == "failed"
+    # 上游直接失败、没有任何内容，标为 aborted（不污染历史）
+    assert msgs[1]["status"] in {"failed", "aborted"}
+    assert msgs[1]["content"] == ""
