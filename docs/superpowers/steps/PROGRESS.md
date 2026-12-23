@@ -4,7 +4,7 @@
 
 | # | Task | 分支 | 状态 | 确认时间 |
 |---|---|---|---|---|
-| 1 | Backend Task 1 仓库骨架/配置/模型 | `feature/backend-task-1` | 未开始 | |
+| 1 | Backend Task 1 仓库骨架/配置/模型 | `feature/backend-task-1` | 进行中待确认 | |
 | 2 | Backend Task 2 密码哈希与 JWT | `feature/backend-task-2` | 未开始 | |
 | 3 | Backend Task 3 认证路由 | `feature/backend-task-3` | 未开始 | |
 | 4 | Backend Task 4 会话 CRUD | `feature/backend-task-4` | 未开始 | |
